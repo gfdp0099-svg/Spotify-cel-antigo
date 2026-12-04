@@ -54,7 +54,7 @@ object Api {
  fun topArtists(cb:(List<Item>)->Unit)=load("/me/top/artists?limit=20&time_range=medium_term",600000){j->cb(list(j.optJSONArray("items")){artist(it)})}
  fun search(q:String,cb:(SearchResult?)->Unit){bg{val r=raw("GET","/search?type=track,album,artist,playlist&limit=10&q="+URLEncoder.encode(q,"UTF-8"))
   if(r!=null&&r.code in 200..299){val j=JSONObject(r.body);val res=SearchResult(list(j.optJSONObject("tracks")?.optJSONArray("items")){track(it)},list(j.optJSONObject("artists")?.optJSONArray("items")){artist(it)},list(j.optJSONObject("albums")?.optJSONArray("items")){album(it)},list(j.optJSONObject("playlists")?.optJSONArray("items")){playlist(it)});main.post{cb(res)}}else main.post{cb(null)}}}
- fun play(ctx:Context,item:Item){bg{val body=if(item.type=="track") "{\"uris\":[\"\${item.uri}\"]}" else "{\"context_uri\":\"\${item.uri}\"}";var r=raw("PUT","/me/player/play",body)
+ fun play(ctx:Context,item:Item){bg{val body=if(item.type=="track") "{\"uris\":[\"${item.uri}\"]}" else "{\"context_uri\":\"${item.uri}\"}";var r=raw("PUT","/me/player/play",body)
   if(r!=null&&r.code==404){val d=raw("GET","/me/player/devices");val id=if(d!=null&&d.code==200)JSONObject(d.body).optJSONArray("devices")?.optJSONObject(0)?.str("id") else null;if(!id.isNullOrEmpty())r=raw("PUT","/me/player/play?device_id=$id",body)}
   val ok=r!=null&&r.code in 200..299;val code=r?.code?:-1;main.post{if(ok)Now.pollSoon()else openInSpotify(ctx,item,code)}}}
  private fun openInSpotify(ctx:Context,item:Item,code:Int){val msg=when(code){403->"Controle remoto exige Spotify Premium — abrindo no app do Spotify";else->"Abrindo no app do Spotify"};Toast.makeText(ctx,msg,Toast.LENGTH_SHORT).show()
